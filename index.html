@@ -14,22 +14,22 @@
         <span class="brand-icon">🌾</span>
         <div>
           <h2>AgriProcure</h2>
-          <small>Smart Mandi & DBT Portal</small>
+          <small>Smart Mandi &amp; DBT Portal</small>
         </div>
       </div>
 
       <nav class="nav-menu">
         <button class="nav-btn active" data-tab="dashboard">📊 Dashboard</button>
         <button class="nav-btn" data-tab="farmers">👨‍🌾 Farmer Onboarding</button>
-        <button class="nav-btn" data-tab="tokens">🎟️ Slot & Token Booking</button>
-        <button class="nav-btn" data-tab="weighment">⚖️ Assaying & Weighment</button>
+        <button class="nav-btn" data-tab="tokens">🎟️ Slot &amp; Token Booking</button>
+        <button class="nav-btn" data-tab="weighment">⚖️ Assaying &amp; Weighment</button>
         <button class="nav-btn" data-tab="payments">💳 DBT Payout Ledger</button>
       </nav>
 
       <div class="sidebar-footer">
         <p><strong>Season:</strong> Kharif 2026–27</p>
         <p><strong>Center:</strong> Rajnandgaon Mandi #04</p>
-        <button id="resetDemoBtn" class="btn-outline-sm">Reset Sample Data</button>
+        <button id="resetDemoBtn" class="btn-outline-sm">Reset Mock Database</button>
       </div>
     </aside>
 
@@ -37,7 +37,10 @@
     <main class="main-content">
       <header class="topbar">
         <h1 id="pageTitle">Procurement Dashboard</h1>
-        <div class="status-badge">● IoT Weighbridge & AgriStack Synced</div>
+        <div class="topbar-actions">
+          <div id="dbStatusBadge" class="status-badge">● Connecting...</div>
+          <button id="refreshBtn" class="btn-secondary-sm" title="Refresh data">↻ Refresh</button>
+        </div>
       </header>
 
       <!-- TAB 1: DASHBOARD -->
@@ -51,7 +54,7 @@
           <div class="kpi-card">
             <span class="kpi-label">Active Tokens</span>
             <h3 id="kpiTokens">0</h3>
-            <small>Scheduled Deliveries</small>
+            <small id="kpiCompletedTokens">0 Completed Lots</small>
           </div>
           <div class="kpi-card">
             <span class="kpi-label">Total Procured (Qtl)</span>
@@ -61,48 +64,69 @@
           <div class="kpi-card">
             <span class="kpi-label">DBT Settled (₹)</span>
             <h3 id="kpiPayout">₹0</h3>
-            <small>Direct Bank Transfer</small>
+            <small id="kpiPendingPayout">Pending: ₹0</small>
           </div>
         </div>
 
-        <div class="card">
-          <h3>Live MSP Reference Rates (2026–27)</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Commodity</th>
-                <th>MSP / Support Rate (₹ / Quintal)</th>
-                <th>Max Moisture Limit</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Paddy (Common / Grade-A)</td>
-                <td>₹3,100</td>
-                <td>17.0%</td>
-                <td><span class="badge success">Open</span></td>
-              </tr>
-              <tr>
-                <td>Wheat (Rabi)</td>
-                <td>₹2,425</td>
-                <td>12.0%</td>
-                <td><span class="badge success">Open</span></td>
-              </tr>
-              <tr>
-                <td>Maize</td>
-                <td>₹2,225</td>
-                <td>14.0%</td>
-                <td><span class="badge success">Open</span></td>
-              </tr>
-              <tr>
-                <td>Soybean (Yellow)</td>
-                <td>₹4,892</td>
-                <td>12.0%</td>
-                <td><span class="badge success">Open</span></td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="grid-2 equal">
+          <div class="card">
+            <h3>Live MSP Reference Rates (2026–27)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Commodity</th>
+                    <th>MSP Rate (₹ / Qtl)</th>
+                    <th>Max Moisture</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Paddy (Common / Grade-A)</td>
+                    <td>₹3,100</td>
+                    <td>17.0%</td>
+                    <td><span class="badge success">Open</span></td>
+                  </tr>
+                  <tr>
+                    <td>Wheat (Rabi)</td>
+                    <td>₹2,425</td>
+                    <td>12.0%</td>
+                    <td><span class="badge success">Open</span></td>
+                  </tr>
+                  <tr>
+                    <td>Maize</td>
+                    <td>₹2,225</td>
+                    <td>14.0%</td>
+                    <td><span class="badge success">Open</span></td>
+                  </tr>
+                  <tr>
+                    <td>Soybean (Yellow)</td>
+                    <td>₹4,892</td>
+                    <td>12.0%</td>
+                    <td><span class="badge success">Open</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Crop-wise Procurement Summary</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Crop</th>
+                    <th>Lots</th>
+                    <th>Net Weight (Qtl)</th>
+                    <th>Payable Value (₹)</th>
+                  </tr>
+                </thead>
+                <tbody id="cropBreakdownBody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -110,15 +134,21 @@
       <section id="farmers" class="tab-panel">
         <div class="grid-2">
           <div class="card">
-            <h3>Register Farmer (KYC & Land Link)</h3>
+            <h3>Register Farmer (KYC &amp; Land Link)</h3>
             <form id="farmerForm">
               <div class="form-group">
                 <label>Farmer Full Name</label>
                 <input type="text" id="fName" placeholder="e.g., Rameshwar Sahu" required />
               </div>
-              <div class="form-group">
-                <label>AgriStack / Aadhaar ID (Last 4 Digits)</label>
-                <input type="text" id="fAadhaar" maxlength="12" placeholder="e.g., AS-9084-2210" required />
+              <div class="form-row">
+                <div class="form-group">
+                  <label>AgriStack / Aadhaar Ref</label>
+                  <input type="text" id="fAadhaar" maxlength="20" placeholder="e.g., AS-9084-2210" required />
+                </div>
+                <div class="form-group">
+                  <label>Mobile Number</label>
+                  <input type="tel" id="fPhone" maxlength="15" placeholder="e.g., 9826145012" />
+                </div>
               </div>
               <div class="form-group">
                 <label>Village / Block</label>
@@ -134,21 +164,30 @@
                   <input type="text" id="fBank" placeholder="e.g., SBI-XXXX4321" required />
                 </div>
               </div>
-              <button type="submit" class="btn-primary">Verify & Register Farmer</button>
+              <button type="submit" class="btn-primary">Verify &amp; Register Farmer</button>
             </form>
           </div>
 
           <div class="card">
-            <h3>Registered Farmers Directory</h3>
+            <div class="card-header-row">
+              <h3>Registered Farmers Directory (<span id="farmerCountLabel">0</span>)</h3>
+              <input
+                type="search"
+                id="farmerSearchInput"
+                class="search-input"
+                placeholder="Search name, code, village..."
+              />
+            </div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th>ID</th>
-                    <th>Name & Village</th>
-                    <th>Land (Acres)</th>
-                    <th>Max Quota (Qtl)</th>
+                    <th>Name &amp; Village</th>
+                    <th>Land</th>
+                    <th>Quota (Used / Max)</th>
                     <th>Bank A/C</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody id="farmerTableBody"></tbody>
@@ -158,109 +197,114 @@
         </div>
       </section>
 
-      
-<!-- TAB 3: TOKEN BOOKING -->
-<section id="tokens" class="tab-panel">
-  <div class="grid-2">
-    <div class="card">
-      <h3>Generate Mandi Delivery Token</h3>
+      <!-- TAB 3: TOKEN BOOKING -->
+      <section id="tokens" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Generate Mandi Delivery Token</h3>
+            <form id="tokenForm">
+              <div class="form-group">
+                <label>Select Registered Farmer</label>
+                <select id="tFarmerSelect" required></select>
+                <small id="farmerQuotaHint" class="field-hint"></small>
+              </div>
 
-      <form id="tokenForm">
+              <div class="form-group">
+                <label>Select Procurement Center</label>
+                <select id="tCenterSelect" required>
+                  <option value="">Loading centers...</option>
+                </select>
+              </div>
 
-        <div class="form-group">
-          <label>Select Registered Farmer</label>
-          <select id="tFarmerSelect" required></select>
-        </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Crop Commodity</label>
+                  <select id="tCrop" required>
+                    <option value="Paddy" data-rate="3100" data-moisture="17">Paddy (₹3,100/Qtl)</option>
+                    <option value="Wheat" data-rate="2425" data-moisture="12">Wheat (₹2,425/Qtl)</option>
+                    <option value="Maize" data-rate="2225" data-moisture="14">Maize (₹2,225/Qtl)</option>
+                    <option value="Soybean" data-rate="4892" data-moisture="12">Soybean (₹4,892/Qtl)</option>
+                  </select>
+                </div>
 
-        <!-- NEW: PROCUREMENT CENTER -->
-        <div class="form-group">
-          <label>Select Procurement Center</label>
-          <select id="tCenterSelect" required>
-            <option value="">Loading centers...</option>
-          </select>
-        </div>
+                <div class="form-group">
+                  <label>Expected Quantity (Quintals)</label>
+                  <input type="number" id="tExpectedQty" step="0.5" min="1" placeholder="e.g., 40" required />
+                </div>
+              </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label>Crop Commodity</label>
-            <select id="tCrop" required>
-              <option value="Paddy" data-rate="3100" data-moisture="17">Paddy (₹3,100/Qtl)</option>
-              <option value="Wheat" data-rate="2425" data-moisture="12">Wheat (₹2,425/Qtl)</option>
-              <option value="Maize" data-rate="2225" data-moisture="14">Maize (₹2,225/Qtl)</option>
-              <option value="Soybean" data-rate="4892" data-moisture="12">Soybean (₹4,892/Qtl)</option>
-            </select>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Delivery Date</label>
+                  <input type="date" id="tDate" required />
+                </div>
+
+                <div class="form-group">
+                  <label>Time Slot</label>
+                  <select id="tSlot" required>
+                    <option>08:00 AM – 11:00 AM (Morning)</option>
+                    <option>11:30 AM – 02:30 PM (Midday)</option>
+                    <option>03:00 PM – 06:00 PM (Evening)</option>
+                  </select>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-primary">
+                Issue Digital Gate Token
+              </button>
+            </form>
           </div>
 
-          <div class="form-group">
-            <label>Expected Quantity (Quintals)</label>
-            <input type="number" id="tExpectedQty" step="0.5" min="1" placeholder="e.g., 40" required />
+          <div class="card">
+            <div class="card-header-row">
+              <h3>Scheduled Gate Tokens</h3>
+              <select id="tokenStatusFilter" class="filter-select">
+                <option value="ALL">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Token #</th>
+                    <th>Farmer &amp; Center</th>
+                    <th>Crop &amp; Qty</th>
+                    <th>Slot</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="tokenTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label>Delivery Date</label>
-            <input type="date" id="tDate" required />
-          </div>
-
-          <div class="form-group">
-            <label>Time Slot</label>
-            <select id="tSlot" required>
-              <option>08:00 AM – 11:00 AM (Morning)</option>
-              <option>11:30 AM – 02:30 PM (Midday)</option>
-              <option>03:00 PM – 06:00 PM (Evening)</option>
-            </select>
-          </div>
-        </div>
-
-        <button type="submit" class="btn-primary">
-          Issue Digital Gate Token
-        </button>
-
-      </form>
-    </div>
-
-    <div class="card">
-      <h3>Scheduled Gate Tokens</h3>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Token #</th>
-              <th>Farmer</th>
-              <th>Crop & Qty</th>
-              <th>Slot</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-
-          <tbody id="tokenTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</section>
-
+      </section>
 
       <!-- TAB 4: QUALITY & WEIGHMENT -->
       <section id="weighment" class="tab-panel">
         <div class="grid-2">
           <div class="card">
-            <h3>IoT Quality Assaying & Weighbridge</h3>
+            <h3>IoT Quality Assaying &amp; Weighbridge</h3>
             <form id="weighmentForm">
               <div class="form-group">
-                <label>Select Pending Token</label>
+                <label>Select Pending / Active Token</label>
                 <select id="wTokenSelect" required></select>
               </div>
               <div class="form-row">
                 <div class="form-group">
                   <label>Moisture Content (%)</label>
-                  <input type="number" id="wMoisture" step="0.1" min="5" max="30" placeholder="e.g., 15.2" required />
+                  <input type="number" id="wMoisture" step="0.1" min="0" max="35" placeholder="e.g., 14.5" required />
                 </div>
                 <div class="form-group">
                   <label>Foreign Matter (%)</label>
-                  <input type="number" id="wForeign" step="0.1" min="0" max="10" value="0.8" required />
+                  <input type="number" id="wForeign" step="0.1" min="0" max="10" value="0.6" required />
                 </div>
               </div>
               <div class="form-row">
@@ -278,21 +322,22 @@
                 Net Weight: <strong>0.00 Qtl</strong> | Est. Payout: <strong>₹0</strong>
               </div>
 
-              <button type="submit" class="btn-primary">Approve & Generate Weighment Slip</button>
+              <button type="submit" class="btn-primary">Approve &amp; Generate Weighment Slip</button>
             </form>
           </div>
 
           <div class="card">
-            <h3>Recent Weighment & Quality Logs</h3>
+            <h3>Recent Weighment &amp; Quality Logs</h3>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th>Receipt ID</th>
                     <th>Token / Farmer</th>
-                    <th>Moisture</th>
+                    <th>Quality</th>
                     <th>Net Wt (Qtl)</th>
                     <th>Payable (₹)</th>
+                    <th>Slip</th>
                   </tr>
                 </thead>
                 <tbody id="weighmentTableBody"></tbody>
@@ -305,7 +350,17 @@
       <!-- TAB 5: DBT PAYMENTS -->
       <section id="payments" class="tab-panel">
         <div class="card">
-          <h3>Direct Benefit Transfer (DBT) Settlement Ledger</h3>
+          <div class="card-header-row">
+            <div>
+              <h3>Direct Benefit Transfer (DBT) Settlement Ledger</h3>
+              <small id="paymentSummary" class="muted-text"></small>
+            </div>
+            <select id="paymentStatusFilter" class="filter-select">
+              <option value="ALL">All Payouts</option>
+              <option value="Pending">Pending Only</option>
+              <option value="Settled">Settled Only</option>
+            </select>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -313,7 +368,7 @@
                   <th>Receipt ID</th>
                   <th>Farmer Name</th>
                   <th>Bank Account</th>
-                  <th>Commodity & Net Wt</th>
+                  <th>Commodity &amp; Net Wt</th>
                   <th>Total Amount</th>
                   <th>DBT Status</th>
                   <th>Action</th>
@@ -325,6 +380,20 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Weighment Slip Modal -->
+  <div id="slipModal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Weighment &amp; Quality Slip</h3>
+        <button id="closeSlipModalBtn" class="icon-close" aria-label="Close">✕</button>
+      </div>
+      <div id="slipModalBody" class="slip-body"></div>
+      <div class="modal-footer">
+        <button id="printSlipBtn" class="btn-primary">Print Slip</button>
+      </div>
+    </div>
   </div>
 
   <!-- Toast Notification -->
